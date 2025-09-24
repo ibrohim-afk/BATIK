@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Generator Batik L-System Interaktif</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+        h1, h2 {
+            font-family: 'Playfair Display', serif;
+        }
+        .sidebar {
+            scrollbar-width: thin;
+            scrollbar-color: #4a5568 #2d3748;
+        }
+        .sidebar::-webkit-scrollbar {
+            width: 8px;
+        }
+        .sidebar::-webkit-scrollbar-track {
+            background: #2d3748;
+        }
+        .sidebar::-webkit-scrollbar-thumb {
+            background-color: #4a5568;
+            border-radius: 10px;
+            border: 2px solid #2d3748;
+        }
+        .btn {
+            transition: all 0.3s ease;
+        }
+        .btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+        }
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+             -webkit-appearance: none;
+             appearance: none;
+             width: 20px;
+             height: 20px;
+             background: #6366f1;
+             cursor: pointer;
+             border-radius: 50%;
+             border: 2px solid #e0e7ff;
+        }
+        input[type="range"]::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            background: #6366f1;
+            cursor: pointer;
+            border-radius: 50%;
+            border: 2px solid #e0e7ff;
+        }
+        .loader {
+            border: 4px solid #4a5568;
+            border-top: 4px solid #a78bfa;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-gray-200 flex flex-col md:flex-row h-screen overflow-hidden">
+
+    <!-- Kolom Kontrol (Sidebar) -->
+    <aside class="w-full md:w-96 bg-gray-800 p-6 shadow-2xl overflow-y-auto sidebar flex-shrink-0">
+        <div class="space-y-8">
+            <div>
+                <h1 class="text-3xl font-bold text-indigo-400">Batik L-System</h1>
+                <p class="text-gray-400 mt-1">Ciptakan pola batik generatif yang terinspirasi dari alam.</p>
+            </div>
+
+            <!-- Bagian Generator AI -->
+            <div>
+                <h2 class="text-xl font-bold mb-3 border-b-2 border-gray-700 pb-2">Generator AI</h2>
+                <div class="space-y-3">
+                    <p class="text-sm text-gray-400">Deskripsikan pola yang Anda inginkan (misal: "seperti kepingan salju" atau "pohon rimbun").</p>
+                    <textarea id="aiPrompt" rows="3" class="mt-1 block w-full bg-gray-700 border-gray-600 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 text-gray-200 p-2" placeholder="Contoh: pola mirip sarang laba-laba"></textarea>
+                    <button id="aiGenerateBtn" class="btn bg-teal-600 hover:bg-teal-500 text-white font-bold py-3 px-4 rounded-lg w-full flex items-center justify-center">
+                        <span id="aiBtnText">✨ Buat dengan Deskripsi</span>
+                        <div id="aiLoading" class="loader hidden ml-3"></div>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Bagian Preset -->
+            <div>
+                <h2 class="text-xl font-bold mb-3 border-b-2 border-gray-700 pb-2">Pola Preset</h2>
+                <div class="grid grid-cols-2 gap-3">
+                    <button class="preset-btn btn bg-indigo-600 hover:bg-indigo-500 text-white py-2 px-4 rounded-lg text-sm" data-preset="plant1">Pohon 1</button>
+                    <button class="preset-btn btn bg-indigo-600 hover:bg-indigo-500 text-white py-2 px-4 rounded-lg text-sm" data-preset="plant2">Pohon 2</button>
+                    <button class="preset-btn btn bg-indigo-600 hover:bg-indigo-500 text-white py-2 px-4 rounded-lg text-sm" data-preset="sierpinski">Sierpinski</button>
+                    <button class="preset-btn btn bg-indigo-600 hover:bg-indigo-500 text-white py-2 px-4 rounded-lg text-sm" data-preset="dragon">Kurva Naga</button>
+                </div>
+            </div>
+
+            <!-- Bagian Parameter L-System -->
+            <div>
+                <h2 class="text-xl font-bold mb-3 border-b-2 border-gray-700 pb-2">Parameter L-System</h2>
+                <div class="space-y-4">
+                    <div>
+                        <label for="axiom" class="block text-sm font-medium text-gray-400">Aksioma (Awal)</label>
+                        <input type="text" id="axiom" class="mt-1 block w-full bg-gray-700 border-gray-600 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 text-gray-200 p-2">
+                    </div>
+                    <div>
+                        <label for="rules" class="block text-sm font-medium text-gray-400">Aturan (Format: X=Y,A=B)</label>
+                        <textarea id="rules" rows="3" class="mt-1 block w-full bg-gray-700 border-gray-600 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 text-gray-200 p-2"></textarea>
+                    </div>
+                    <div>
+                        <label for="iterations" class="block text-sm font-medium text-gray-400">Iterasi: <span id="iterations-value"></span></label>
+                        <input type="range" id="iterations" min="1" max="8" class="w-full h-2 bg-gray-700 rounded-lg appearance-none cursor-pointer">
+                    </div>
+                    <div>
+                        <label for="angle" class="block text-sm font-medium text-gray-400">Sudut (°): <span id="angle-value"></span></label>
+                        <input type="range" id="angle" min="0" max="180" class="w-full h-2 bg-gray-700 rounded-lg appearance-none cursor-pointer">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bagian Pengaturan Visual -->
+            <div>
+                <h2 class="text-xl font-bold mb-3 border-b-2 border-gray-700 pb-2">Pengaturan Visual</h2>
+                <div class="space-y-4">
+                    <div>
+                        <label for="length" class="block text-sm font-medium text-gray-400">Panjang Garis: <span id="length-value"></span></label>
+                        <input type="range" id="length" min="1" max="50" class="w-full h-2 bg-gray-700 rounded-lg appearance-none cursor-pointer">
+                    </div>
+                    <div>
+                        <label for="lineWidth" class="block text-sm font-medium text-gray-400">Lebar Garis: <span id="lineWidth-value"></span></label>
+                        <input type="range" id="lineWidth" min="0.5" max="10" step="0.5" class="w-full h-2 bg-gray-700 rounded-lg appearance-none cursor-pointer">
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <label for="bgColor" class="text-sm font-medium text-gray-400">Warna Latar</label>
+                        <input type="color" id="bgColor" value="#111827" class="w-10 h-10 p-1 bg-gray-700 border border-gray-600 rounded-md cursor-pointer">
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <label for="lineColor" class="text-sm font-medium text-gray-400">Warna Garis</label>
+                        <input type="color" id="lineColor" value="#e5e7eb" class="w-10 h-10 p-1 bg-gray-700 border border-gray-600 rounded-md cursor-pointer">
+                    </div>
+                </div>
+            </div>
+
+             <!-- Aksi -->
+            <div>
+                <h2 class="text-xl font-bold mb-3 border-b-2 border-gray-700 pb-2">Aksi</h2>
+                <div class="flex flex-col space-y-3">
+                    <button id="generateBtn" class="btn bg-green-600 hover:bg-green-500 text-white font-bold py-3 px-4 rounded-lg w-full">
+                        Buat Pola Manual
+                    </button>
+                    <button id="randomBtn" class="btn bg-purple-600 hover:bg-purple-500 text-white font-bold py-3 px-4 rounded-lg w-full">
+                        Pola Acak
+                    </button>
+                    <button id="downloadBtn" class="btn bg-blue-600 hover:bg-blue-500 text-white font-bold py-3 px-4 rounded-lg w-full">
+                        Unduh sebagai PNG
+                    </button>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Area Kanvas -->
+    <main class="flex-1 bg-gray-900 flex items-center justify-center p-4">
+        <canvas id="batikCanvas" class="rounded-lg shadow-lg bg-gray-900"></canvas>
+    </main>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // ... (semua kode DOM dan fungsi lainnya tetap sama) ...
+            const canvas = document.getElementById('batikCanvas');
+            const ctx = canvas.getContext('2d');
+
+            const axiomInput = document.getElementById('axiom');
+            const rulesInput = document.getElementById('rules');
+            const iterationsInput = document.getElementById('iterations');
+            const angleInput = document.getElementById('angle');
+            const lengthInput = document.getElementById('length');
+            const lineWidthInput = document.getElementById('lineWidth');
+            const bgColorInput = document.getElementById('bgColor');
+            const lineColorInput = document.getElementById('lineColor');
+            
+            const generateBtn = document.getElementById('generateBtn');
+            const randomBtn = document.getElementById('randomBtn');
+            const downloadBtn = document.getElementById('downloadBtn');
+            const presetBtns = document.querySelectorAll('.preset-btn');
+
+            const aiPromptInput = document.getElementById('aiPrompt');
+            const aiGenerateBtn = document.getElementById('aiGenerateBtn');
+            const aiLoading = document.getElementById('aiLoading');
+            const aiBtnText = document.getElementById('aiBtnText');
+
+            const iterationsValue = document.getElementById('iterations-value');
+            const angleValue = document.getElementById('angle-value');
+            const lengthValue = document.getElementById('length-value');
+            const lineWidthValue = document.getElementById('lineWidth-value');
+
+            const presets = {
+                plant1: { axiom: 'X', rules: 'X=F+[[X]-X]-F[-FX]+X,F=FF', iterations: 5, angle: 25, length: 5, lineWidth: 1 },
+                plant2: { axiom: 'F', rules: 'F=F[+F]F[-F]F', iterations: 4, angle: 25.7, length: 10, lineWidth: 1.5 },
+                sierpinski: { axiom: 'F-G-G', rules: 'F=F-G+F+G-F,G=GG', iterations: 5, angle: 120, length: 12, lineWidth: 1 },
+                dragon: { axiom: 'FX', rules: 'X=X+YF+,Y=-FX-Y', iterations: 8, angle: 90, length: 8, lineWidth: 1 }
+            };
+
+            function resizeCanvas() {
+                const main = canvas.parentElement;
+                const size = Math.min(main.clientWidth, main.clientHeight) * 0.95;
+                canvas.width = size;
+                canvas.height = size;
+                generate();
+            }
+
+            function loadPreset(name) {
+                const preset = presets[name];
+                if (preset) {
+                    axiomInput.value = preset.axiom;
+                    rulesInput.value = preset.rules;
+                    iterationsInput.value = preset.iterations;
+                    angleInput.value = preset.angle;
+                    lengthInput.value = preset.length;
+                    lineWidthInput.value = preset.lineWidth;
+                    updateRangeValueDisplays();
+                }
+            }
+            
+            function updateRangeValueDisplays() {
+                iterationsValue.textContent = iterationsInput.value;
+                angleValue.textContent = angleInput.value;
+                lengthValue.textContent = lengthInput.value;
+                lineWidthValue.textContent = lineWidthInput.value;
+            }
+
+            function drawLSystem() {
+                const lSystemString = generateLSystemString();
+                const angle = parseFloat(angleInput.value) * (Math.PI / 180);
+                const length = parseFloat(lengthInput.value);
+                
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                ctx.fillStyle = bgColorInput.value;
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.strokeStyle = lineColorInput.value;
+                ctx.lineWidth = parseFloat(lineWidthInput.value);
+                ctx.lineCap = 'round';
+                ctx.beginPath();
+                ctx.moveTo(canvas.width / 2, canvas.height);
+                const stack = [];
+                let currentAngle = -Math.PI / 2;
+                let x = canvas.width / 2;
+                let y = canvas.height;
+
+                for (const char of lSystemString) {
+                    switch (char) {
+                        case 'F': case 'G':
+                            const newX = x + length * Math.cos(currentAngle);
+                            const newY = y + length * Math.sin(currentAngle);
+                            ctx.lineTo(newX, newY);
+                            x = newX; y = newY;
+                            break;
+                        case '+': currentAngle += angle; break;
+                        case '-': currentAngle -= angle; break;
+                        case '[': stack.push({ x, y, angle: currentAngle }); break;
+                        case ']':
+                            const state = stack.pop();
+                            x = state.x; y = state.y; currentAngle = state.angle;
+                            ctx.moveTo(x, y);
+                            break;
+                    }
+                }
+                ctx.stroke();
+            }
+
+            function generateLSystemString() {
+                let currentString = axiomInput.value;
+                const iterations = parseInt(iterationsInput.value);
+                const rulesText = rulesInput.value.split(',');
+                const rules = {};
+                rulesText.forEach(rule => {
+                    const parts = rule.split('=');
+                    if (parts.length === 2) rules[parts[0].trim()] = parts[1].trim();
+                });
+                for (let i = 0; i < iterations; i++) {
+                    let nextString = '';
+                    for (const char of currentString) nextString += rules[char] || char;
+                    currentString = nextString;
+                }
+                return currentString;
+            }
+
+            function generate() {
+                canvas.style.opacity = '0.5';
+                setTimeout(() => { drawLSystem(); canvas.style.opacity = '1'; }, 50);
+            }
+            
+            function randomize() {
+                const randomPresetKey = Object.keys(presets)[Math.floor(Math.random() * Object.keys(presets).length)];
+                loadPreset(randomPresetKey);
+                angleInput.value = Math.random() * 180;
+                iterationsInput.value = Math.floor(Math.random() * 4) + 3;
+                lengthInput.value = Math.floor(Math.random() * 20) + 5;
+                lineWidthInput.value = (Math.random() * 2.5 + 0.5).toFixed(1);
+                const randomHue = Math.floor(Math.random() * 360);
+                bgColorInput.value = `hsl(${randomHue}, 20%, 10%)`;
+                lineColorInput.value = `hsl(${(randomHue + 180) % 360}, 80%, 80%)`;
+                updateRangeValueDisplays();
+                generate();
+            }
+
+            function downloadCanvas() {
+                const link = document.createElement('a');
+                link.download = 'batik-l-system.png';
+                link.href = canvas.toDataURL('image/png').replace('image/png', 'image/octet-stream');
+                link.click();
+            }
+
+            // --- FUNGSI UNTUK GEMINI API (MODIFIKASI) ---
+            
+            async function generateWithAI() {
+                const userPrompt = aiPromptInput.value;
+                if (!userPrompt) {
+                    alert('Silakan masukkan deskripsi pola yang Anda inginkan.');
+                    return;
+                }
+
+                aiLoading.classList.remove('hidden');
+                aiBtnText.textContent = 'Membuat...';
+                aiGenerateBtn.disabled = true;
+
+                // --- PERUBAHAN PENTING DIMULAI DI SINI ---
+                // Sekarang kita memanggil server perantara kita, bukan API Google langsung.
+                const apiUrl = '/api/proxy'; 
+
+                try {
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        // Kirim hanya promptnya saja
+                        body: JSON.stringify({ prompt: userPrompt })
+                    });
+
+                    if (!response.ok) {
+                        throw new Error(`API request failed with status ${response.status}`);
+                    }
+
+                    const params = await response.json(); // Server kita sudah mengirimkan JSON yang bersih
+                    
+                    if (!params.axiom) {
+                         throw new Error("Invalid response from proxy server.");
+                    }
+
+                    // Update UI dengan parameter dari AI
+                    axiomInput.value = params.axiom;
+                    rulesInput.value = params.rules;
+                    angleInput.value = params.angle;
+                    iterationsInput.value = params.iterations;
+                    
+                    lengthInput.value = Math.floor(Math.random() * 15) + 5;
+                    lineWidthInput.value = (Math.random() * 2 + 0.5).toFixed(1);
+
+                    updateRangeValueDisplays();
+                    generate();
+
+                } catch (error) {
+                    console.error("Error calling proxy server:", error);
+                    alert("Maaf, terjadi kesalahan saat membuat pola dari deskripsi. Silakan coba lagi.");
+                } finally {
+                    aiLoading.classList.add('hidden');
+                    aiBtnText.textContent = '✨ Buat dengan Deskripsi';
+                    aiGenerateBtn.disabled = false;
+                }
+                // --- AKHIR PERUBAHAN PENTING ---
+            }
+
+            // --- EVENT LISTENERS ---
+            generateBtn.addEventListener('click', generate);
+            randomBtn.addEventListener('click', randomize);
+            downloadBtn.addEventListener('click', downloadCanvas);
+            aiGenerateBtn.addEventListener('click', generateWithAI);
+            
+            [iterationsInput, angleInput, lengthInput, lineWidthInput].forEach(input => {
+                input.addEventListener('input', updateRangeValueDisplays);
+            });
+
+            presetBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    loadPreset(btn.dataset.preset);
+                    generate();
+                });
+            });
+
+            window.addEventListener('resize', resizeCanvas);
+
+            // --- INISIALISASI ---
+            loadPreset('plant1');
+            resizeCanvas();
+            updateRangeValueDisplays();
+            generate();
+        });
+    </script>
+</body>
+</html>
